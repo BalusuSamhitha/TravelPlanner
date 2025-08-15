@@ -1,0 +1,204 @@
+import {
+  MDBCard,
+  MDBCardBody,
+  MDBCardHeader,
+  MDBCol,
+  MDBContainer,
+  MDBIcon,
+  MDBRow,
+  MDBTabs,
+  MDBTabsContent,
+  MDBTabsItem,
+  MDBTabsLink,
+  MDBTabsPane,
+  MDBTooltip
+} from 'mdb-react-ui-kit';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { deleteTrip, getTrip } from '../../services/api';
+import AccommodationList from '../Accommodation/AccommodationList';
+import ActivityList from '../Activity/ActivityList';
+import DestinationList from '../Destination/DestinationList';
+import ExpenseList from '../Expense/ExpenseList';
+import CustomAlert from '../Misc/CustomAlert';
+import Loading from '../Misc/Loading';
+import PackingList from '../PackingList/PackingList';
+import TransportList from '../Transport/TransportList';
+import TripMemberList from '../TripMember/TripMemberList';
+import EditTrip from './EditTrip';
+
+
+const Trip = props => {
+  const [verticalActive, setVerticalActive] = useState('Destinations');
+  const [trip, setTrip] = useState(null);
+  const [alertData, setAlertData] = useState({
+    showAlert: false,
+    severity: "",
+    message: ""
+  });
+
+  const [openEditTripModal, setOpenEditTripModal] = useState(false);
+
+  const closeEditTripModal = () => {
+    setOpenEditTripModal(false);
+  }
+
+  const handleVerticalClick = (value) => {
+    if (value === verticalActive) {
+      return;
+    }
+
+    setVerticalActive(value);
+  };
+
+  const {trip_id} = useParams();
+  const [isDataLoading, setIsDataLoading] = useState(true);
+
+  const fetchTripData = useCallback(async () => {
+    setIsDataLoading(true);
+    const { data } = await getTrip(trip_id);
+    console.log(data);
+    setTrip(data.trips[0]);
+    setIsDataLoading(false);
+  }, [trip_id]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    fetchTripData();
+  }, [fetchTripData]);
+
+  let navigate = useNavigate();
+
+  const handleTripDeletion = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await deleteTrip(trip_id);
+      navigate('/trips');
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+
+  if(isDataLoading){
+    return <Loading />
+  }
+
+  return (
+    <MDBContainer fluid className="vh-100 mt-3">
+      <CustomAlert alertData={alertData} setAlertData={setAlertData} />
+    <MDBCard >
+      <MDBCardHeader className="p-3">
+        <MDBRow className='w-100'>
+          <MDBCol md={4} className="d-flex flex-column justify-content-center">
+            <h3 className="mb-0 ms-4 ps-2" style={{ color: '#04b4bd' }}>
+              {/* <MDBIcon fas icon="chevron-right" className="me-2" /> */}
+              <strong>{trip.trip_name}</strong>
+            </h3>
+            <p className="mb-0 ms-4 ps-3" style={{fontSize:"12px", color:"#803300"}}>Created by {trip.created_by}</p>
+          </MDBCol>
+          <MDBCol md={4} className="d-flex justify-content-center pe-5">
+            
+            <h5 className="mb-0 ms-4 ps-2 mt-3" style={{ color: 'grey' }}> <strong>{trip.start_date} - {trip.end_date}</strong></h5>
+          
+          </MDBCol>
+            <MDBCol md={4} className="d-flex justify-content-end pe-5 py-3">
+              <MDBTooltip
+                tag="a"
+                wrapperProps={{ onClick: () => setOpenEditTripModal(true) }}
+                title="Edit"
+              >
+                <MDBIcon
+                  fas
+                  icon="pencil-alt"
+                  size="lg"
+                  className="me-3"
+                  style={{ color: "#04b4bd", cursor: 'pointer' }}
+                />
+              </MDBTooltip>
+              <EditTrip open={openEditTripModal} close={closeEditTripModal} trip={trip} fetchTripData={fetchTripData} setAlertData={setAlertData} />
+              <MDBTooltip
+                tag="a"
+                wrapperProps={{ onClick: handleTripDeletion }}
+                title="Delete"
+              >
+                <MDBIcon
+                  fas
+                  icon="trash-alt"
+                  color="danger"
+                  size="lg"
+                  className="me-3"
+                  style={{ cursor: 'pointer' }}
+                />
+              </MDBTooltip>
+
+            </MDBCol>
+          <MDBCol>
+
+          </MDBCol>
+        </MDBRow>
+       
+      </MDBCardHeader>
+      <MDBCardBody style={{margin:'0'}}>
+      <MDBRow>
+        <MDBCol size='2'>
+          <MDBTabs className='d-flex flex-grow-0 flex-column text-center'>
+            <MDBTabsItem>
+              <MDBTabsLink onClick={() => handleVerticalClick('TripMembers')} active={verticalActive === 'TripMembers'}>
+              Trip Members
+              </MDBTabsLink>
+            </MDBTabsItem>
+            <MDBTabsItem>
+              <MDBTabsLink onClick={() => handleVerticalClick('Destinations')} active={verticalActive === 'Destinations'}>
+              Destinations
+              </MDBTabsLink>
+            </MDBTabsItem>
+            <MDBTabsItem>
+              <MDBTabsLink onClick={() => handleVerticalClick('Activities')} active={verticalActive === 'Activities'}>
+              Activities
+              </MDBTabsLink>
+            </MDBTabsItem>
+            <MDBTabsItem>
+              <MDBTabsLink onClick={() => handleVerticalClick('Transport')} active={verticalActive === 'Transport'}>
+              Transport
+              </MDBTabsLink>
+            </MDBTabsItem>
+            <MDBTabsItem>
+              <MDBTabsLink onClick={() => handleVerticalClick('Accommodation')} active={verticalActive === 'Accommodation'}>
+              Accommodation
+              </MDBTabsLink>
+            </MDBTabsItem>
+            <MDBTabsItem>
+              <MDBTabsLink onClick={() => handleVerticalClick('Expenses')} active={verticalActive === 'Expenses'}>
+              Expenses
+              </MDBTabsLink>
+            </MDBTabsItem>
+            <MDBTabsItem>
+              <MDBTabsLink onClick={() => handleVerticalClick('PackingList')} active={verticalActive === 'PackingList'}>
+              Packing List
+              </MDBTabsLink>
+            </MDBTabsItem>
+          </MDBTabs>
+        </MDBCol>
+        <MDBCol size='10'>
+          <MDBTabsContent>
+            <MDBTabsPane open={verticalActive === 'Destinations'}><DestinationList trip={trip} /></MDBTabsPane>
+            <MDBTabsPane open={verticalActive === 'Activities'}><ActivityList trip={trip} /></MDBTabsPane>
+            <MDBTabsPane open={verticalActive === 'Transport'}><TransportList trip={trip} /></MDBTabsPane>
+            <MDBTabsPane open={verticalActive === 'Accommodation'}><AccommodationList trip={trip} /></MDBTabsPane>
+            <MDBTabsPane open={verticalActive === 'Expenses'}><ExpenseList trip={trip} /> </MDBTabsPane>
+            <MDBTabsPane open={verticalActive === 'PackingList'}><PackingList trip={trip} /></MDBTabsPane>
+            <MDBTabsPane open={verticalActive === 'TripMembers'}><TripMemberList trip={trip} /></MDBTabsPane>
+          </MDBTabsContent>
+        </MDBCol>
+      </MDBRow>
+
+      </MDBCardBody>
+      </MDBCard>
+      </MDBContainer>
+  )
+}
+
+Trip.propTypes = {}
+
+export default Trip
